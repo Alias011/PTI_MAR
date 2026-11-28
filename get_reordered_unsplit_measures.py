@@ -10,7 +10,7 @@ def get_reordered_unsplit_measures(spectral_data_file, meta_data_file):
     P, L = raw_data.shape
 
     # Get pattern order
-    meta = read_acquisitionData(meta_data_file)
+    meta = read_acquisitionData(meta_data_file) #pourquoi faire un dictionnaire dans la fonction et directement après l'utilisation de la fonction le sortir du dico et pas directement return l'objet?
     acquisition_parameters = meta['acquisition_params']
     
     
@@ -28,7 +28,6 @@ def get_reordered_unsplit_measures(spectral_data_file, meta_data_file):
     m_reordered[ind, :]  = raw_data # place rows of m_unsplit following order of ind :)
     m_unsplit = m_reordered[0::2, :] - m_reordered[1::2, :]
 
-
     ind_hadamard = np.array(ind[0::2])//2
     
     print("raw_data: ", raw_data.shape)
@@ -38,3 +37,19 @@ def get_reordered_unsplit_measures(spectral_data_file, meta_data_file):
     print("done.")
     
     return m_unsplit, ind_hadamard
+
+if __name__=="__main__":
+    
+    import os
+    
+    raw_data_dir = os.path.dirname(os.path.abspath(__file__))
+    spectral_data_file = os.path.join(raw_data_dir, "data", "tests_downloaded", "tomato_slice_2_zoomx2_spectraldata.npz")
+    meta_data_file = os.path.join(raw_data_dir, "data", "tests_downloaded", "tomato_slice_2_zoomx2_metadata.json")
+    
+    y, ind_hadamard= get_reordered_unsplit_measures(spectral_data_file, meta_data_file)
+    
+    #print(y)
+    # print(ind_hadamard)
+    
+    #np.save(os.path.join(raw_data_dir, "data", "tests_downloaded", "tomato_slice_2_zoomx2_y_full.npy"), y)
+    

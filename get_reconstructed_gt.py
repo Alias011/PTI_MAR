@@ -4,7 +4,7 @@ import torch
 import deepinv as dinv
 from spyrit.core.meas import HadamSplit2d
 
-def get_reconstructed_gt(y_full, spectral_data_file, meta_data_file):
+def get_reconstructed_gt(y_full, spectral_data_file, meta_data_file): # pk spectral_data_file en argument ?
     
     #reconstruire les gt par pseudo-inverse
     print("reconstructing gt cube...")
@@ -34,6 +34,7 @@ def get_reconstructed_gt(y_full, spectral_data_file, meta_data_file):
     # 2. Normalisation
     norm = torch.linalg.norm(meas_spyrit.H, ord=2)
     print(f"norm = {norm}")
+
     # 3. Création de l'opérateur DeepInv
     meas_deepinv = dinv.physics.LinearPhysics(
         A=lambda x: meas_spyrit.measure_H(x) / norm,
@@ -62,3 +63,21 @@ def get_reconstructed_gt(y_full, spectral_data_file, meta_data_file):
     # (64, 64, L)    
     
     return cube_reconstructed, norm
+
+if __name__=="__main__":
+    
+    import os
+    
+    raw_data_dir = os.path.dirname(os.path.abspath(__file__))
+    spectral_data_file = os.path.join(raw_data_dir, "data", "tests_downloaded", "tomato_slice_2_zoomx2_spectraldata.npz")
+    meta_data_file = os.path.join(raw_data_dir, "data", "tests_downloaded", "tomato_slice_2_zoomx2_metadata.json")
+    y_full_file = os.path.join(raw_data_dir, "data", "tests_downloaded", "tomato_slice_2_zoomx2_y_full.npy")
+    y_full = np.load(y_full_file)
+    
+    cube_reconstructed, norm = get_reconstructed_gt(y_full, spectral_data_file, meta_data_file)
+    
+    print(cube_reconstructed)
+    print(type(cube_reconstructed))
+    print(cube_reconstructed.shape)
+    print(norm)
+    

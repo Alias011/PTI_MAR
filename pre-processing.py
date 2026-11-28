@@ -2,7 +2,8 @@
   module pre-processing qui sert à : prépare les données pour le réseau.
     et les placer dans un dossier cible sous format de tableau numpy avec un document csv contenant les paramètres
     
-    TODO faire la sauvegarde des paramètres , question : en amont ?
+    TODO faire la sauvegarde des paramètres,  : en amont ? , 
+    TODO fonction pour faire le preprocessing en série ? (et paramétres dans cette fonction ?)
 """
 
 import os
@@ -35,7 +36,7 @@ def preprocessing(name_spectral_data_file : str, name_meta_data_file : str, bin_
     y_full, ind_hadamard = get_reordered_unsplit_measures(spectral_data_file, meta_data_file)
 
     #reconstruire les ground truths avec un pseudoinverse (hadamard) sur y_full 
-    x_gt_full, norm = get_reconstructed_gt(y_full, spectral_data_file, meta_data_file)
+    x_gt_full, norm = get_reconstructed_gt(y_full, spectral_data_file, meta_data_file) # pk on récupére norm ?
 
     #bin des mesures et des gt (ON BIN SUR AXE 0 POUR x, puis on permute pour avoir (Nx,Ny,L))
     print("binning x...")
