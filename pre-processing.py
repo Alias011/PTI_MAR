@@ -8,8 +8,7 @@
 
 import os
 import numpy as np
-from get_reordered_unsplit_measures import get_reordered_unsplit_measures
-from get_reconstructed_gt import get_reconstructed_gt
+from Loaders import get_AcquisitionParameters, get_reordered_unsplit_measures, get_reconstructed_gt
 from pathlib import Path
 
 def preprocessing(name_spectral_data_file : str, name_meta_data_file : str, bin_number : int, K : int, name_destination_dir : str) -> None:
@@ -32,17 +31,19 @@ def preprocessing(name_spectral_data_file : str, name_meta_data_file : str, bin_
     spectral_data_file = os.path.join(raw_data_dir, name_spectral_data_file)
     meta_data_file = os.path.join(raw_data_dir, name_meta_data_file)
 
+    #Récupération des paramètres d'acquisitions
+    acquisition_parameters = get_AcquisitionParameters(meta_data_file)
+
      #recuperer, reordonnancer et unsplitter les mesures
-    y_full, ind_hadamard = get_reordered_unsplit_measures(spectral_data_file, meta_data_file)
+    y_full, ind_hadamard = get_reordered_unsplit_measures(spectral_data_file, acquisition_parameters)
+    
 
     #reconstruire les ground truths avec un pseudoinverse (hadamard) sur y_full 
-    x_gt_full, norm = get_reconstructed_gt(y_full, spectral_data_file, meta_data_file) # pk on récupére norm ?
+    x_gt_full = get_reconstructed_gt(y_full, acquisition_parameters)
 
     #bin des mesures et des gt (ON BIN SUR AXE 0 POUR x, puis on permute pour avoir (Nx,Ny,L))
     print("binning x...")
-    #x_gt_full = x_gt_full.transpose(1,2,0)
     x_gt_binned = x_gt_full.reshape(x_gt_full.shape[0], x_gt_full.shape[1], x_gt_full.shape[2]//bin_number, bin_number).sum(axis=-1)
-    #x_gt_binned = x_gt_binned.transpose(1, 2, 0)
     print("done. \n")
     print("binning y...")
     y_binned = y_full.reshape(y_full.shape[0], y_full.shape[1]//bin_number, bin_number).sum(axis=-1)
