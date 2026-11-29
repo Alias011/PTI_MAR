@@ -108,8 +108,14 @@ class AcquisitionParameters:
 
 
     def undo_readable_pattern_order(self) -> None:
-        """Changes the patterns attribute from `str` to `List` of `int`."""
+        """Changes the patterns attribute from `str` to `List` of `int`.
 
+        When reconstructing an AcquisitionParameters object from a JSON file,
+        this method turns the patterns, wavelengths, timestamps and 
+        measurement_time attributes from a string to a list of integers
+        containing the pattern indices used in that acquisition.
+        """
+        
         def to_float(str_arr):
             arr = []
             for s in str_arr:
@@ -119,80 +125,63 @@ class AcquisitionParameters:
                 except ValueError:
                     pass
             return arr
+        
+        self.patterns = self.patterns.strip('[').strip(']').split(', ')
+        self.patterns = [int(s) for s in self.patterns if s.isdigit()]
+        # try:
+        #     self.patterns_wp = self.patterns_wp.text.strip('[').strip(']').split(', ')
+        #     self.patterns_wp = [int(s) for s in self.patterns_wp if s.isdigit()]
+        # except:
+        #     print('patterns_wp has no attribute ''strip''')    
 
-        def parse_pattern_list(s):
-            """Handles plain ints ('[0, 1, 2]') and numpy-repr ints
-            ('[np.uint16(0), np.uint16(1)]')."""
-            if s is None or s == 'None':
-                return None
 
-            s = s.strip()
-            if s.startswith('[') and s.endswith(']'):
-                s = s[1:-1]
-            s = s.strip()
-            if not s:
-                return []
-
-            items = s.split(', ')
-            result = []
-            for item in items:
-                item = item.strip()
-                match = re.search(r'\((-?\d+)\)', item)
-                if match:
-                    result.append(int(match.group(1)))
-                else:
-                    result.append(int(item))
-            return result
-
-        self.patterns = parse_pattern_list(self.patterns)
-        self.patterns_wp = parse_pattern_list(self.patterns_wp)
         if self.wavelengths:
             self.wavelengths = (
                 self.wavelengths.strip('[').strip(']').split(', '))
             self.wavelengths = to_float(self.wavelengths)
             self.wavelengths = np.asarray(self.wavelengths)
-        # else:
-            # print('wavelenghts not present in metadata.'
-            # ' Reading data in legacy mode.')
+        else:
+            print('wavelenghts not present in metadata.'
+            ' Reading data in legacy mode.')
 
         if self.timestamps:
             self.timestamps = self.timestamps.strip('[').strip(']').split(', ')
             self.timestamps = to_float(self.timestamps)
-        # else:
-        #     print('timestamps not present in metadata.'
-        #     ' Reading data in legacy mode.')
+        else:
+            print('timestamps not present in metadata.'
+            ' Reading data in legacy mode.')
 
         if self.measurement_time:
             self.measurement_time = (
                 self.measurement_time.strip('[').strip(']').split(', '))
             self.measurement_time = to_float(self.measurement_time)
-        # else:
-        #     print('measurement_time not present in metadata.'
-        #     ' Reading data in legacy mode.')
+        else:
+            print('measurement_time not present in metadata.'
+            ' Reading data in legacy mode.')
 
-        if self.mask_index:
-            self.mask_index = (
-                self.mask_index.strip('[').strip(']').split(', '))
-            self.mask_index = to_float(self.mask_index)
-            self.mask_index = np.asarray(self.mask_index)
+        # if self.mask_index:
+        #     self.mask_index = (
+        #         self.mask_index.strip('[').strip(']').split(', '))
+        #     self.mask_index = to_float(self.mask_index)
+        #     self.mask_index = np.asarray(self.mask_index)
         # else:
         #     print('mask_index not present in metadata.'
         #     ' Reading data in legacy mode.')
         
-        if self.x_mask_coord:
-            self.x_mask_coord = (
-                self.x_mask_coord.strip('[').strip(']').split(', '))
-            self.x_mask_coord = to_float(self.x_mask_coord)
-            self.x_mask_coord = np.asarray(self.x_mask_coord)
+        # if self.x_mask_coord:
+        #     self.x_mask_coord = (
+        #         self.x_mask_coord.strip('[').strip(']').split(', '))
+        #     self.x_mask_coord = to_float(self.x_mask_coord)
+        #     self.x_mask_coord = np.asarray(self.x_mask_coord)
         # else:
         #     print('x_mask_coord not present in metadata.'
         #     ' Reading data in legacy mode.')
         
-        if self.y_mask_coord:
-            self.y_mask_coord = (
-                self.y_mask_coord.strip('[').strip(']').split(', '))
-            self.y_mask_coord = to_float(self.y_mask_coord)
-            self.y_mask_coord = np.asarray(self.y_mask_coord)
+        # if self.y_mask_coord:
+        #     self.y_mask_coord = (
+        #         self.y_mask_coord.strip('[').strip(']').split(', '))
+        #     self.y_mask_coord = to_float(self.y_mask_coord)
+        #     self.y_mask_coord = np.asarray(self.y_mask_coord)
         # else:
         #     print('y_mask_coord not present in metadata.'
         #     ' Reading data in legacy mode.')
