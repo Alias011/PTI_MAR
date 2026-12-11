@@ -4,6 +4,7 @@ import deepinv as dinv
 import torch
 from spyrit.core.meas import HadamSplit2d
 from pathlib import Path
+from HyperspectralDataset import HyperspectralDataset
 
 
 device = dinv.utils.get_device()
@@ -20,73 +21,6 @@ from torch.utils.data import Dataset, DataLoader
 import deepinv as dinv
 
 
-# --------------------------------------------------
-# Chargement et préparation des données
-# --------------------------------------------------
-
-class HyperspectralDataset(Dataset):
-
-    def __init__(self, gt_dir, meas_dir):
-
-        self.gt_dir = Path(gt_dir)
-        self.meas_dir = Path(meas_dir)
-
-        # Récupération des fichiers
-        gt_files = list(self.gt_dir.glob("cube*.npy"))
-        meas_files = list(self.meas_dir.glob("y_1024_*.npy"))
-
-        # Association des fichiers par indice
-        gt_dict = {
-            int(re.search(r"cube(\d+)", f.stem).group(1)): f
-            for f in gt_files
-        }
-
-        meas_dict = {
-            int(re.search(r"y_1024_(\d+)", f.stem).group(1)): f
-            for f in meas_files
-        }
-
-        # Vérification des correspondances
-        if set(gt_dict) != set(meas_dict):
-            raise ValueError(
-                f"Indices différents :\n"
-                f"GT : {sorted(gt_dict)}\n"
-                f"Measurements : {sorted(meas_dict)}"
-            )
-
-        self.indices = sorted(gt_dict)
-
-        self.gt_files = gt_dict
-        self.meas_files = meas_dict
-
-    def __len__(self):
-        return len(self.indices)
-
-    def __getitem__(self, idx):
-
-        i = self.indices[idx]
-
-        # Chargement des données
-        x = np.load(self.gt_files[i])
-        y = np.load(self.meas_files[i])
-
-        # Conversion en tenseurs PyTorch
-        x = torch.from_numpy(x).float()
-        y = torch.from_numpy(y).float()
-
-        # Conversion de l'hypercube :
-        # (H, W, B) -> (B, H, W)
-        if x.ndim == 3:
-            x = x.permute(2, 0, 1)
-
-        # Ajout d'une dimension de canal aux mesures 2D
-        if y.ndim == 2:
-            y = y.unsqueeze(0)
-        
-        
-        return {"x": x, "y": y}
-
-
 #%% création du dataset et vérification compatiblité DeepInv
 
 project_dir = os.path.dirname(os.path.abspath(__file__))
@@ -100,7 +34,7 @@ dataset = HyperspectralDataset(gt_dir, meas_dir)
 # Vérification de compatibilité DeepInverse
 dinv.datasets.check_dataset(dataset)
 #%% création du DataLoader et petits affichages de test
-device = dinv.utils.get_device()
+device = dinv.utils.get_freer_gpu() if torch.cuda.is_available() else "cpu"
 
 dataloader = DataLoader(
     dataset,
@@ -125,25 +59,31 @@ print("GT tensor :", x.shape)
 print("Measurement tensor :", y.shape)
 
 #%% modele
+
+#paramètres propres à l'acquisition, doivent être les mêmes pour un modèle donné
 N = 64
+K = 1024
+bin_number = 4
 
 # define a spyrit meas_op
 meas_spyrit = HadamSplit2d(N, device=device, reshape_output=True)
 
-# la physique de notre problème inverse (linéaire)
+# calculer parametre de normalisation
+norm = torch.linalg.norm(meas_spyrit.H, ord=2)
 
+# la physique de notre problème inverse (linéaire)
 meas_deepinv = dinv.physics.LinearPhysics(
     lambda y: meas_spyrit.measure_H(y) / norm,
     A_adjoint=lambda y: meas_spyrit.unvectorize(meas_spyrit.adjoint_H(y) / norm),
 )
 
 
-# calculer parametre de normalisation
-norm = torch.linalg.norm(meas_spyrit.H, ord=2)
 
 
-#%% modèle
 
+#%% modèle UNet de DeepInv
+
+'''
 model = dinv.models.UNet(
     in_channels=1,
     out_channels=1,
@@ -295,10 +235,6 @@ for epoch in range(epochs):
     )
 
 
-
-
-
-
-
+'''
 
 
