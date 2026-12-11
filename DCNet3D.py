@@ -3,7 +3,7 @@ import torch
 from torch.nn.functional import interpolate
 
 
-class CNN3D(nn.module):
+class DCNet3D(nn.module):
     
     def __init__(self, kernel_size):
         super().__init__()
