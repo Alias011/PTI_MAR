@@ -1,9 +1,6 @@
 """
   module pre-processing qui sert à : prépare les données pour le réseau.
-    et les placer dans un dossier cible sous format de tableau numpy avec un document csv contenant les paramètres
-    
-    TODO faire la sauvegarde des paramètres,  : en amont ? , 
-    TODO fonction pour faire le preprocessing en série ? (et paramétres dans cette fonction ?)
+    et les placer dans un dossier cible sous format de tableau numpy avec un document npy contenant les paramètres
 """
 
 import os
@@ -31,6 +28,17 @@ def preprocessing(name_spectral_data_file : str, name_meta_data_file : str, bin_
     spectral_data_file = os.path.join(raw_data_dir, name_spectral_data_file)
     meta_data_file = os.path.join(raw_data_dir, name_meta_data_file)
 
+    destination_path = Path(destination_dir)
+    parameter_file =  destination_path / "parameters.npy"
+    
+    #vérification des paramétres dans le dossier de sortie
+    if destination_path.exists():
+        if parameter_file.exists():
+            parameters_save = np.load(parameter_file, allow_pickle=True)
+            if bin_number != parameters_save[0] or K != parameters_save[1]:
+                print("Erreur, pas les bons paramètres dans le dossier de sortie !!!!")
+                raise ValueError
+    
     #Récupération des paramètres d'acquisitions
     acquisition_parameters = get_AcquisitionParameters(meta_data_file)
 
@@ -58,13 +66,11 @@ def preprocessing(name_spectral_data_file : str, name_meta_data_file : str, bin_
     print("_____________")
     print("shapes of pre-processing outputs")
     print("")
-    print(f"y : {y_subsampled.shape}")
-    print(f"x : {x_gt_binned.shape}")
-    print("H : ", ind_hadamard.shape)
-    
+    print(f"y_subsampled : {y_subsampled.shape}")
+    print(f"x_gt_binned : {x_gt_binned.shape}")
+    print("ind_hadamard : ", ind_hadamard.shape)
 
-    destination_path = Path(destination_dir)
-
+    # Comptage des fichiers existant
     n = 0
     while True:
         path_y_sub = destination_path / "y_subsampled" / f"y_subsampled{n}.npy"
@@ -78,6 +84,10 @@ def preprocessing(name_spectral_data_file : str, name_meta_data_file : str, bin_
     path_y_sub.parent.mkdir(parents=True, exist_ok=True)
     path_x_gt_binned.parent.mkdir(parents=True, exist_ok=True)
     path_ind_h.parent.mkdir(parents=True, exist_ok=True)
+    
+    if not parameter_file.exists():
+        np.save(parameter_file,np.array([bin_number, K]))
+        print("Fichier de paramétrage a été enregistré")
 
     np.save(path_y_sub, y_subsampled)
     np.save(path_x_gt_binned, x_gt_binned)
