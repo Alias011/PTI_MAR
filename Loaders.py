@@ -24,7 +24,7 @@ def get_reordered_unsplit_measures(spectral_data_file : str, acquisition_paramet
 
     Returns:
         m_unsplit (np.ndarray) : Matrice y
-        ind_hadamard (np.ndarray) : Matrice H
+        ind_hadamard (np.ndarray) : indices ordonnées de l'acquisition
     """
     
     # Get spectral data
