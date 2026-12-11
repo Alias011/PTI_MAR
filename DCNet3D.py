@@ -5,7 +5,7 @@ from torch.nn.functional import interpolate
 
 class DCNet3D(nn.module):
     
-    def __init__(self, kernel_size):
+    def __init__(self, kernel_size=3):
         super().__init__()
         self.enc1 = self.doubleConv3d(1,32,64)
         self.enc2 = self.doubleConv3d(64,64,128)
@@ -26,6 +26,10 @@ class DCNet3D(nn.module):
         return interpolate(x_dec, size=x_enc.shape[2:], mode="nearest")
     
     def forward(self, x):   # x : (B, 1, 10, 64, 64)
+    
+        #première couche : rétroprojection (pseudoinverse)
+        
+    
         #encodeur : on garde les variables intermédiaires pour skip plus tard
         x1 = self.enc1(x)                       # (B, 64, 10, 64, 64)
         x2 = self.enc2(self.pool(x1))           # (B, 128, 5, 32, 32)

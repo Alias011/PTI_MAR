@@ -5,7 +5,7 @@
 
 import os
 import numpy as np
-from Loaders import get_AcquisitionParameters, get_reordered_unsplit_measures, get_reconstructed_gt
+from Loaders import get_AcquisitionParameters, get_reordered_unsplit_measures, get_reconstructed_gt, get_x_tilde
 from pathlib import Path
 import csv
 
@@ -46,9 +46,13 @@ def preprocessing(name_spectral_data_file : str, name_meta_data_file : str, bin_
      #recuperer, reordonnancer et unsplitter les mesures
     y_full, ind_hadamard = get_reordered_unsplit_measures(spectral_data_file, acquisition_parameters)
     
+    #court circuiter les indices
+    #ind_hadamard = np.arange(64**2)
+    
 
     #reconstruire les ground truths avec un pseudoinverse (hadamard) sur y_full 
-    x_gt_full = get_reconstructed_gt(y_full, acquisition_parameters)
+    x_gt_full = get_reconstructed_gt(y_full, ind_hadamard, acquisition_parameters)
+    
 
     #bin des mesures et des gt (ON BIN SUR AXE 0 POUR x, puis on permute pour avoir (Nx,Ny,L))
     print("binning x...")
@@ -61,29 +65,38 @@ def preprocessing(name_spectral_data_file : str, name_meta_data_file : str, bin_
     #downsample des mesures
     print("subsampling y...")
     y_subsampled = y_binned[0:K, :]
-    
     print("done. \n")
+    
+    
+    #construction des cubes retroprojetes avec les y sous-echantillonnes x_tilde
+    x_tilde = get_x_tilde(y_subsampled, ind_hadamard[:K], acquisition_parameters)
+    
+    
+    
 
     print("_____________")
     print("shapes of pre-processing outputs")
     print("")
     print(f"y_subsampled : {y_subsampled.shape}")
     print(f"x_gt_binned : {x_gt_binned.shape}")
-    print("ind_hadamard : ", ind_hadamard.shape)
+    print(f"x_tilde : {x_tilde.shape}")
+    print(f"ind_hadamard : {ind_hadamard.shape}")
 
     # Comptage des fichiers existant
     n = 0
     while True:
         path_y_sub = destination_path / "y_subsampled" / f"y_subsampled{n}.npy"
         path_x_gt_binned = destination_path / "x_gt_binned" / f"x_gt_binned{n}.npy"
+        path_x_tilde = destination_path / "x_tilde" / f"x_tilde{n}.npy"
         path_ind_h = destination_path / "ind_hadamard" / f"ind_hadamard{n}.npy"
         
-        if not path_y_sub.exists() and not path_x_gt_binned.exists() and not path_ind_h.exists():
+        if not path_y_sub.exists() and not path_x_gt_binned.exists() and not path_x_tilde.exists() and not path_ind_h.exists():
             break
         n += 1
 
     path_y_sub.parent.mkdir(parents=True, exist_ok=True)
     path_x_gt_binned.parent.mkdir(parents=True, exist_ok=True)
+    path_x_tilde.parent.mkdir(parents=True, exist_ok=True)
     path_ind_h.parent.mkdir(parents=True, exist_ok=True)
     
     if not parameter_file.exists():
@@ -92,18 +105,22 @@ def preprocessing(name_spectral_data_file : str, name_meta_data_file : str, bin_
 
     np.save(path_y_sub, y_subsampled)
     np.save(path_x_gt_binned, x_gt_binned)
+    np.save(path_x_tilde, x_tilde)
     np.save(path_ind_h, ind_hadamard)
 
     print(f"y_subsampled{n} a été enregistré")
     print(f"x_gt_binned{n} a été enregistré")
+    print(f"x_tilde{n} a été enregistré")
     print(f"ind_hadamard{n} a été enregistré")
+
+
 
 def multi_preprocessing(multi_preprofic : str, bin_number : int, K : int, name_destination_dir : str) -> None:
     
     with open(multi_preprofic, mode="r", encoding="utf-8", newline="") as fic:
         read = csv.reader(fic, delimiter=",")
 
-        next(read, None)
+        
 
         for row in read:
             if not row:
@@ -112,17 +129,20 @@ def multi_preprocessing(multi_preprofic : str, bin_number : int, K : int, name_d
             name_meta_data_file = row[1].strip() if len(row) > 1 else ""
             if name_spectral_data_file != "" and name_meta_data_file != "" :
                 print(name_spectral_data_file , name_meta_data_file)
+                # appel de preprocessing
                 preprocessing(name_spectral_data_file, name_meta_data_file, bin_number, K, name_destination_dir)
 
+        next(read, None)
 
-    
 
 if __name__ == '__main__':
     
     print("test pre-processing")
     
-    name_spectral_data_file = "tomato_slice_2_zoomx2_spectraldata.npz"
-    name_meta_data_file = "tomato_slice_2_zoomx2_metadata.json"
+    #name_spectral_data_file = "tomato_slice_2_zoomx2_spectraldata.npz"
+    #name_meta_data_file = "tomato_slice_2_zoomx2_metadata.json"
+    name_spectral_data_file = "SeimensStar_whiteLamp_linear_color_filter_spectraldata.npz"
+    name_meta_data_file = "SeimensStar_whiteLamp_linear_color_filter_metadata.json"
     bin_number = 4
     K = 1024
     name_destination_dir = "data_test"

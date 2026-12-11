@@ -5,10 +5,10 @@
 #%%
 import os
 import numpy as np
+import matplotlib.pyplot as plt
 import deepinv as dinv
 import torch
 import re
-from spyrit.core.meas import HadamSplit2d
 from pathlib import Path
 from HyperspectralDataset import HyperspectralDataset
 from torchvision.transforms import ToTensor
@@ -23,10 +23,10 @@ rng = torch.Generator(device=device).manual_seed(0)
 project_dir = os.path.dirname(os.path.abspath(__file__))
 data_dir = os.path.join(project_dir, "data")
 
-gt_dir = os.path.join(data_dir, "GT_formatted")
-meas_dir = os.path.join(data_dir, "meas_formatted")
+gt_dir = os.path.join(data_dir, "data_test", "x_gt_binned")
+retroproj_meas_dir = os.path.join(data_dir, "data_test", "x_tilde")
 
-dataset = HyperspectralDataset(gt_dir, meas_dir)
+dataset = HyperspectralDataset(gt_dir, retroproj_meas_dir)
 
 # Vérification de compatibilité DeepInverse
 dinv.datasets.check_dataset(dataset)
@@ -50,19 +50,27 @@ print("Measurement  :", y.shape)
 
 
 print("GT original :", np.load(os.path.join(gt_dir, "cube0.npy")).shape)
-print("Measurement :", np.load(os.path.join(meas_dir, "y_1024_0.npy")).shape)
+print("Measurement :", np.load(os.path.join(retroproj_meas_dir, "y_1024_0.npy")).shape)
 
 print("GT tensor :", x.shape)
 print("Measurement tensor :", y.shape)
 
+plt.imshow(x[0].cpu().numpy(), cmap="gray")
+plt.axis("off")
+plt.show()
+
 #%% tentative modele CNN 3D
 
-#paramètres propres à l'acquisition, doivent être les mêmes pour un modèle donné
+#paramètres propres à l'acquisition, doivent être les mêmes pour un modèle donné ?? (ou pour un batch donné ??)
+#si le modele est purement convolutif, pas besoin que les données soient toujours de même taille, mais au sein d'un batch, si, car tenseurs doivent être rectangulaires
 N = 64
 K = 1024
 bin_number = 4
 
-    
+#retroprojection 
+
+
+
 #%% modèle UNet de DeepInv
 
 '''
