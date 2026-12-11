@@ -7,6 +7,7 @@ import os
 import numpy as np
 from Loaders import get_AcquisitionParameters, get_reordered_unsplit_measures, get_reconstructed_gt
 from pathlib import Path
+import csv
 
 def preprocessing(name_spectral_data_file : str, name_meta_data_file : str, bin_number : int, K : int, name_destination_dir : str) -> None:
     """Fonction de prép-processing permet de sauvegarder dans un repertoire de destination 
@@ -97,6 +98,25 @@ def preprocessing(name_spectral_data_file : str, name_meta_data_file : str, bin_
     print(f"x_gt_binned{n} a été enregistré")
     print(f"ind_hadamard{n} a été enregistré")
 
+def multi_preprocessing(multi_preprofic : str, bin_number : int, K : int, name_destination_dir : str) -> None:
+    
+    with open(multi_preprofic, mode="r", encoding="utf-8", newline="") as fic:
+        read = csv.reader(fic, delimiter=",")
+
+        next(read, None)
+
+        for row in read:
+            if not row:
+                continue
+            name_spectral_data_file = row[0].strip() if len(row) > 0 else ""
+            name_meta_data_file = row[1].strip() if len(row) > 1 else ""
+            if name_spectral_data_file != "" and name_meta_data_file != "" :
+                print(name_spectral_data_file , name_meta_data_file)
+                preprocessing(name_spectral_data_file, name_meta_data_file, bin_number, K, name_destination_dir)
+
+
+    
+
 if __name__ == '__main__':
     
     print("test pre-processing")
@@ -107,4 +127,11 @@ if __name__ == '__main__':
     K = 1024
     name_destination_dir = "data_test"
     
-    preprocessing(name_spectral_data_file, name_meta_data_file, bin_number, K, name_destination_dir)
+    #preprocessing(name_spectral_data_file, name_meta_data_file, bin_number, K, name_destination_dir)
+    
+    multi_preprofic = "test_multi.csv"
+    dir = os.path.dirname(os.path.abspath(__file__))
+    raw_multi_preprofic = os.path.join(dir, "data", "multi_prepro", multi_preprofic)
+    print(raw_multi_preprofic)
+    
+    multi_preprocessing(raw_multi_preprofic, bin_number, K, name_destination_dir)
