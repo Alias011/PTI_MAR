@@ -1,24 +1,21 @@
+"""
+   Main du projet  (...)
+"""
+
 #%%
 import os
+import numpy as np
 import deepinv as dinv
 import torch
+import re
 from spyrit.core.meas import HadamSplit2d
 from pathlib import Path
 from HyperspectralDataset import HyperspectralDataset
-
+from torchvision.transforms import ToTensor
+from torch.utils.data import Dataset, DataLoader
 
 device = dinv.utils.get_device()
 rng = torch.Generator(device=device).manual_seed(0)
-
-#%% bring dataset
-
-
-import re
-from torchvision.transforms import ToTensor
-import numpy as np
-import torch
-from torch.utils.data import Dataset, DataLoader
-import deepinv as dinv
 
 
 #%% création du dataset et vérification compatiblité DeepInv
