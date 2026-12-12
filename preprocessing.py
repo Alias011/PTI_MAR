@@ -5,7 +5,7 @@
 
 import os
 import numpy as np
-from Loaders import get_AcquisitionParameters, get_reordered_unsplit_measures, get_reconstructed_gt, get_x_tilde
+from Loaders import get_AcquisitionParameters, get_unsplit_measures_and_indices, get_reconstructed_gt, get_x_tilde
 from pathlib import Path
 import csv
 
@@ -44,7 +44,7 @@ def preprocessing(name_spectral_data_file : str, name_meta_data_file : str, bin_
     acquisition_parameters = get_AcquisitionParameters(meta_data_file)
 
      #recuperer, reordonnancer et unsplitter les mesures
-    y_full, ind_hadamard = get_reordered_unsplit_measures(spectral_data_file, acquisition_parameters)
+    y_full, ind_hadamard = get_unsplit_measures_and_indices(spectral_data_file, acquisition_parameters)
     
     #court circuiter les indices
     #ind_hadamard = np.arange(64**2)

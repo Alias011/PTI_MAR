@@ -3,10 +3,12 @@ import torch
 from torch.nn.functional import interpolate
 
 
-class DCNet3D(nn.module):
+class DCNet3D(nn.Module):
     
-    def __init__(self, kernel_size=3):
+    def __init__(self, k_size=3):
         super().__init__()
+        self.k_size = k_size
+        
         self.enc1 = self.doubleConv3d(1,32,64)
         self.enc2 = self.doubleConv3d(64,64,128)
         self.enc3 = self.doubleConv3d(128,128,256)
@@ -14,11 +16,11 @@ class DCNet3D(nn.module):
         self.dec3 = self.doubleConv3d(512+256,256,256)
         self.dec2 = self.doubleConv3d(256+128, 128, 128)
         self.dec1 = self.doubleConv3d(128+64,64,64)
-        self.out = nn.Conv3d(128+64,64,64, kernel_size=1)
+        self.out = nn.Conv3d(128+64,64, kernel_size=k_size, padding=1) #TODO : VERIFIER SI CETTE COUCHE A LES BONS PARAMETRES !!!
         self.pool = nn.MaxPool3d(2)
         
-    def doubleConv3d(self, cin, cmid, cout, kernel_size=3):
-        return nn.Sequential(nn.Conv3d(cin, cmid, kernel_size), nn.Conv3d(cmid, cout, kernel_size))
+    def doubleConv3d(self, cin, cmid, cout):
+        return nn.Sequential(nn.Conv3d(cin, cmid, self.k_size), nn.Conv3d(cmid, cout, self.k_size))
     
     #fonction pour s'assurer que les dimensions des données qu'on concatène sont cohérentes lors des skipconnections
     def up(self, x_dec, x_enc):

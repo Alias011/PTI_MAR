@@ -16,7 +16,7 @@ def get_AcquisitionParameters(meta_data_file : str) -> AcquisitionParameters :
     _, acquisition_parameters, _, _ = read_metadata(meta_data_file)
     return acquisition_parameters
 
-def get_reordered_unsplit_measures(spectral_data_file : str, acquisition_parameters : AcquisitionParameters) -> tuple [np.ndarray, np.ndarray] :
+def get_unsplit_measures_and_indices(spectral_data_file : str, acquisition_parameters : AcquisitionParameters) -> tuple [np.ndarray, np.ndarray] :
     """Permet de récupérer les mesures spectral, la matrice H
 
     Args:
@@ -32,20 +32,17 @@ def get_reordered_unsplit_measures(spectral_data_file : str, acquisition_paramet
     raw_data = np.load(spectral_data_file, allow_pickle=True)["spectral_data"]
     P, L = raw_data.shape
 
-    print("reordering and unsplitting raw measures...")
 
-    #reordering & unsplit
+    
+    print("storing acquisition order indices...")    
     order = acquisition_parameters.patterns # order of acquisition patterns
     ind = np.array(order) # corresponding acquisition rows
-
-    m_reordered = np.zeros((P, L)) # create space first
-    m_reordered[ind, :]  = raw_data # place rows of m_unsplit following order of ind :)
-    m_unsplit = m_reordered[0::2, :] - m_reordered[1::2, :]
-
     ind_hadamard = np.array(ind[0::2])//2
     
+    print("unsplitting raw measures...")
+    m_unsplit = raw_data[0::2, :] - raw_data[1::2, :]
+    
     print("raw_data: ", raw_data.shape)
-    print("m_reordered: ", m_reordered.shape)
     print("m_unsplit: ", m_unsplit.shape)
     
     print("done.")

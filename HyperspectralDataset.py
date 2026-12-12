@@ -3,6 +3,7 @@ import re
 import numpy as np
 import torch
 from torch.utils.data import Dataset
+import os
 
 
 class HyperspectralDataset(Dataset):
@@ -66,3 +67,26 @@ class HyperspectralDataset(Dataset):
         
         
         return {"x": x, "y": y}
+    
+    
+class MyDataset(Dataset):
+    def __init__(self, input_dir, gt_dir):
+        self.input_dir, self.gt_dir = input_dir, gt_dir
+        self.names_x_tilde, self.names_x_gt = sorted(os.listdir(input_dir)), sorted(os.listdir(gt_dir))
+
+    def __len__(self):
+        
+        if len(self.names_x_tilde) != len(self.names_x_gt):
+            raise Exception(f"Les deux dossiers de données doivent avoir la même longueur \n x_tilde : {len(self.names_x_tilde)} | x_gt : {len(self.names_x_gt)}")
+        else:
+            length = len(self.names_x_tilde)
+        return length
+
+    def __getitem__(self, i):
+        name_x_tilde, name_x_gt = self.names_x_tilde[i], self.names_x_gt[i]
+        x_tilde = np.load(os.path.join(self.input_dir, name_x_tilde))   
+        x_gt  = np.load(os.path.join(self.gt_dir, name_x_gt))      # attendu : (L, H, W)
+
+        x_tilde = torch.from_numpy(x_tilde).float()
+        x_gt  = torch.from_numpy(x_gt).float().unsqueeze(0)     # -> (1, L, H, W) : axe des canaux
+        return x_tilde, x_gt
