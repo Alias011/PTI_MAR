@@ -147,7 +147,7 @@ if __name__ == '__main__':
     K = 1024
     name_destination_dir = "data_test"
     
-    #preprocessing(name_spectral_data_file, name_meta_data_file, bin_number, K, name_destination_dir)
+   # preprocessing(name_spectral_data_file, name_meta_data_file, bin_number, K, name_destination_dir)
     
     multi_preprofic = "test_multi.csv"
     dir = os.path.dirname(os.path.abspath(__file__))

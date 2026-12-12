@@ -68,7 +68,7 @@ class HyperspectralDataset(Dataset):
         
         return {"x": x, "y": y}
     
-    
+# classe qui hérite de Dataset de pytorch (manière standard en pytorch de créer un dataset)    
 class MyDataset(Dataset):
     def __init__(self, input_dir, gt_dir):
         self.input_dir, self.gt_dir = input_dir, gt_dir

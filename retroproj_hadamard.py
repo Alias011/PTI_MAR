@@ -1,6 +1,7 @@
 import torch
 import deepinv as dinv
 from spyrit.core.meas import HadamSplit2d
+from quickplot import quickplot
 
 def retroproj_hadamard(y, ind_hadamard, N):
 
@@ -15,30 +16,27 @@ def retroproj_hadamard(y, ind_hadamard, N):
         sortie :
             cube_reconstructed : numpy array de taille (N, N, L)
     '''    
-
-    device = dinv.utils.get_freer_gpu() if torch.cuda.is_available() else "cpu"
     
-    # 1. Définition de la matrice de Hadamard
+    device = dinv.utils.get_freer_gpu() if torch.cuda.is_available() else "cpu"
+    #definition opérateur spyrit
     meas_spyrit = HadamSplit2d(N, device=device, reshape_output=True)
 
-    # 2. Sélection des lignes correspondant aux mesures
-    indices = torch.as_tensor(ind_hadamard, dtype=torch.long, device=device)
-    H = meas_spyrit.H[indices, :]  # (M, N*N)
-
-    # 3. Calcul du facteur de normalisation du pseudo-inverse
-    norm_sq = torch.sum(H[0, :] ** 2)
-
-    # 4. conversion en tenseur (sans transposer)
-    y = torch.from_numpy(y).float().to(device)
-
-    # 5. Rétroprojection / pseudo-inverse
-    with torch.no_grad():
-        x_pinv = (H.T @ y) / norm_sq
-
-    # 6. Remise en forme : (L, N, N)
-    x_pinv = x_pinv.reshape(-1, N, N)
-
-    # 7. Retour au format cube hyperspectral NumPy : (N, N, L)
-    cube_reconstructed = x_pinv.permute(1, 2, 0).cpu().numpy()
-
+    #conversion des indices et de y en tenseurs pytorch
+    ind = torch.as_tensor(ind_hadamard, dtype=torch.long)
+    y = torch.as_tensor(y, dtype=torch.float32) 
+    
+    #definition de l'opérateur deepinv : on remplit de zéros les lignes de la matrice pour les indices absents de ind
+    physics = dinv.physics.LinearPhysics(
+        A=lambda x: meas_spyrit.measure_H(x)[..., ind],
+        A_adjoint=lambda y: meas_spyrit.unvectorize(
+            meas_spyrit.adjoint_H(y.new_zeros(*y.shape[:-1], N * N).index_copy(-1, ind, y))),) #TODO : comprendre en détail cette ligne A_adjoint
+    
+    #calcul pseudo du pseudo inverse avec notre matrice remplie de zéros sur les bonnes lignes
+    x_pinv = physics.A_dagger(y.T) / N**2 #TODO : vérifier théoriquement si cette normalisation est la bonne
+    
+    #permutation et conversion numpy du résultat
+    x_pinv = x_pinv.permute(1, 2, 0) #(L, N, N) -> (N, N, L)
+    cube_reconstructed = x_pinv.cpu().numpy()
+    quickplot(cube_reconstructed)
+        
     return cube_reconstructed

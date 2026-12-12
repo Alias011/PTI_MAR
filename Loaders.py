@@ -10,7 +10,7 @@ from metadata_SPC2D import AcquisitionParameters, read_metadata
 from spyrit.core.meas import HadamSplit2d
 from retroproj_hadamard import retroproj_hadamard
 
-#import re #reordering part
+
 
 def get_AcquisitionParameters(meta_data_file : str) -> AcquisitionParameters :
     _, acquisition_parameters, _, _ = read_metadata(meta_data_file)
@@ -86,14 +86,14 @@ if __name__=="__main__":
     meta_data_file = os.path.join(raw_data_dir, "data", "tests_downloaded", "tomato_slice_2_zoomx2_metadata.json")
     
     acquisition_parameters = get_AcquisitionParameters(meta_data_file)
-    y_full, ind_hadamard = get_reordered_unsplit_measures(spectral_data_file, acquisition_parameters)
+    y_full, ind_hadamard = get_unsplit_measures_and_indices(spectral_data_file, acquisition_parameters)
     
     #print(y_full)
     #print(ind_hadamard)
     
     #np.save(os.path.join(raw_data_dir, "data", "tests_downloaded", "tomato_slice_2_zoomx2_y_full.npy"), y)
     
-    cube_reconstructed = get_reconstructed_gt(y_full, acquisition_parameters)
+    cube_reconstructed = get_reconstructed_gt(y_full, ind_hadamard,acquisition_parameters)
     
     #print(cube_reconstructed)
     #print(type(cube_reconstructed))
