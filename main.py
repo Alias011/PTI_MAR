@@ -15,6 +15,8 @@ from torchvision.transforms import ToTensor
 from torch.utils.data import Dataset, DataLoader, random_split
 from DCNet3D import DCNet3D
 from quickplot import quickplot
+from noiseEstimators import estimate_hyperspectral_noise
+from inferenceRAM import inferenceRAM
 
 device = dinv.utils.get_device()
 rng = torch.Generator(device=device).manual_seed(0)
@@ -27,6 +29,23 @@ data_dir = os.path.join(project_dir, "data")
 
 x_gt_dir = os.path.join(data_dir, "data_test", "x_gt_binned")
 x_tilde_dir = os.path.join(data_dir, "data_test", "x_tilde")
+y_dir = os.path.join(data_dir, "data_test", "y_subsampled")
+ind_dir = os.path.join(data_dir, "data_test", "ind_hadamard")
+
+#%% test bruit
+xgt1 = np.load(os.path.join(x_gt_dir, "x_gt_binned3.npy"))
+xtilde1 = np.load(os.path.join(x_tilde_dir, "x_tilde3.npy"))
+sigma = estimate_hyperspectral_noise(xgt1)
+sigma2 = estimate_hyperspectral_noise(xtilde1)
+print(f"intensité gt : {np.sum(xgt1)}")
+print(f"intensité tilde : {np.sum(xtilde1)}")
+
+#%% test modèle RAM
+
+y_test = np.load(os.path.join(y_dir, "y_subsampled3.npy"))
+ind_test = np.load(os.path.join(ind_dir, "ind_hadamard3.npy"))
+K = y_test.shape[0]
+x_ram = inferenceRAM(y_test, ind_test[:K], device=device)
 
 
 #%% CREATION DU DATASET (forme : (x_tilde, x_gt))
@@ -47,12 +66,15 @@ train_set, test_set = random_split( #TODO : lire la doc de random_split
 #création des DataLoader qui sont des itérables des données du dataset (on peut utiliser next(iter))
 train_loader = DataLoader(train_set, batch_size=batch_size, shuffle=True)
 test_loader  = DataLoader(test_set,  batch_size=batch_size, shuffle=False)
+
+
 #%% affichages de vérification
 
 print("__________ infos sur les données  __________")
 x_tilde_test, x_gt_test = next(iter(train_loader))
 quickplot(x_tilde_test, title="x_tilde du set d'entrainement")
 quickplot(x_gt_test, title="x_gt du set d'entrainement")
+quickplot(x_tilde_test - x_gt_test, title="différence")
 
 print(f"dimensions x_tilde : {x_tilde_test.shape}")
 print(f"dimensions x_gt : {x_gt_test.shape}")
