@@ -18,12 +18,13 @@ def retroproj_hadamard(y, ind_hadamard, N):
     '''    
     
     device = dinv.utils.get_freer_gpu() if torch.cuda.is_available() else "cpu"
+    
     #definition opérateur spyrit
     meas_spyrit = HadamSplit2d(N, device=device, reshape_output=True)
 
     #conversion des indices et de y en tenseurs pytorch
-    ind = torch.as_tensor(ind_hadamard, dtype=torch.long)
-    y = torch.as_tensor(y, dtype=torch.float32) 
+    ind = torch.as_tensor(ind_hadamard, dtype=torch.long, device=device)
+    y = torch.as_tensor(y, dtype=torch.float32, device=device) 
     
     #definition de l'opérateur deepinv : on remplit de zéros les lignes de la matrice pour les indices absents de ind
     physics = dinv.physics.LinearPhysics(

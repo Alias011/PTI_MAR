@@ -10,7 +10,7 @@ def inferenceRAM(y: np.ndarray, ind_hadamard, device, N=64):
     y = torch.from_numpy(y).to(device=device, dtype=torch.float32)
     M, L = y.shape
 
-    ind = torch.as_tensor(ind_hadamard, dtype=torch.long)
+    ind = torch.as_tensor(ind_hadamard, dtype=torch.long, device=device)
 
     meas_spyrit = HadamSplit2d(N, device=device, reshape_output=True)
 
@@ -19,7 +19,7 @@ def inferenceRAM(y: np.ndarray, ind_hadamard, device, N=64):
     meas_deepinv = dinv.physics.LinearPhysics(
         A=lambda x: meas_spyrit.measure_H(x)[..., ind],
         A_adjoint=lambda y: meas_spyrit.unvectorize(
-            meas_spyrit.adjoint_H(y.new_zeros(*y.shape[:-1], N * N).index_copy(-1, ind, y))),)
+            meas_spyrit.adjoint_H(y.new_zeros(*y.shape[:-1], N * N).index_copy(-1, ind, y))),device=device)
 
     model_ram = dinv.models.RAM(pretrained=True, device=device)
     model_ram.sigma_threshold = 1e-1
@@ -36,11 +36,11 @@ def inferenceRAM(y: np.ndarray, ind_hadamard, device, N=64):
             # Reconstruction
             x_l = model_ram(y_l / norm, meas_deepinv)
 
-            reconstructions.append(x_l[0, 0].cpu())
+            reconstructions.append(x_l[0, 0].to(device))
 
     # Empilement des reconstructions spectrales
     x_ram = torch.stack(reconstructions, dim=-1)
 
-    imagesc(x_ram[:, :, 0], "RAM reconstruction - bande 0")
+    imagesc(x_ram.cpu().numpy()[:, :, 0], "RAM reconstruction - bande 0")
 
     return x_ram
