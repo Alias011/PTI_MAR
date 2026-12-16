@@ -17,6 +17,7 @@ from DCNet3D import DCNet3D
 from quickplot import quickplot
 from noiseEstimators import estimate_hyperspectral_noise
 from inferenceRAM import inferenceRAM
+from spyrit.misc.disp import imagesc
 
 device = dinv.utils.get_device()
 rng = torch.Generator(device=device).manual_seed(0)
@@ -35,18 +36,21 @@ ind_dir = os.path.join(data_dir, "data_test", "ind_hadamard")
 #%% test bruit
 xgt1 = np.load(os.path.join(x_gt_dir, "x_gt_binned3.npy"))
 xtilde1 = np.load(os.path.join(x_tilde_dir, "x_tilde3.npy"))
-sigma = estimate_hyperspectral_noise(xgt1)
-sigma2 = estimate_hyperspectral_noise(xtilde1)
+sigma_gt = estimate_hyperspectral_noise(xgt1)
+sigma_tilde = estimate_hyperspectral_noise(xtilde1)
+print(f"std estimes : gt : {sigma_gt}, tilde : {sigma_tilde}")
 print(f"intensité gt : {np.sum(xgt1)}")
 print(f"intensité tilde : {np.sum(xtilde1)}")
 
 #%% test modèle RAM
 
 y_test = np.load(os.path.join(y_dir, "y_subsampled3.npy"))
+y_test = np.array([y_test,y_test,y_test,y_test])
 ind_test = np.load(os.path.join(ind_dir, "ind_hadamard3.npy"))
 K = y_test.shape[0]
 x_ram = inferenceRAM(y_test, ind_test[:K], device=device)
-
+imagesc(x_ram.cpu().numpy()[:, :, 0], "RAM reconstruction - bande 0")
+#quickplot(x_ram, title="avec modele RAM")
 
 #%% CREATION DU DATASET (forme : (x_tilde, x_gt))
 
@@ -65,7 +69,7 @@ train_set, test_set = random_split( #TODO : lire la doc de random_split
 
 #création des DataLoader qui sont des itérables des données du dataset (on peut utiliser next(iter))
 train_loader = DataLoader(train_set, batch_size=batch_size, shuffle=True)
-test_loader  = DataLoader(test_set,  batch_size=batch_size, shuffle=False)
+test_loader  = DataLoader(test_set,  batch_size=batch_size, shuffle=False) #train loader rajoute tout seul une dimension de batch
 
 
 #%% affichages de vérification
@@ -73,7 +77,9 @@ test_loader  = DataLoader(test_set,  batch_size=batch_size, shuffle=False)
 print("__________ infos sur les données  __________")
 x_tilde_test, x_gt_test = next(iter(train_loader))
 quickplot(x_tilde_test, title="x_tilde du set d'entrainement")
-quickplot(x_gt_test, title="x_gt du set d'entrainement")
+quickplot(x_gt_test, title="", cmap="gray")
+quickplot(x_tilde_test, title="", cmap="gray")
+
 quickplot(x_tilde_test - x_gt_test, title="différence")
 
 print(f"dimensions x_tilde : {x_tilde_test.shape}")

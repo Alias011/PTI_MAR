@@ -87,6 +87,6 @@ class MyDataset(Dataset):
         x_tilde = np.load(os.path.join(self.input_dir, name_x_tilde))   
         x_gt  = np.load(os.path.join(self.gt_dir, name_x_gt))      # attendu : (L, H, W)
 
-        x_tilde = torch.from_numpy(x_tilde).float()
-        x_gt  = torch.from_numpy(x_gt).float().unsqueeze(0)     # -> (1, L, H, W) : axe des canaux
+        x_tilde = torch.from_numpy(x_tilde).float().unsqueeze(0) # -> (1, L, H, W) on unsqueeze (rajouter une dimension) qui correspond à la dimension des canaux de features pour le réseau
+        x_gt  = torch.from_numpy(x_gt).float().unsqueeze(0)     # -> (1, L, H, W) 
         return x_tilde, x_gt
