@@ -20,6 +20,8 @@ from inferenceRAM import inferenceRAM
 from spyrit.misc.disp import imagesc
 
 device = dinv.utils.get_device()
+#device = "cpu"
+print(device)
 rng = torch.Generator(device=device).manual_seed(0)
 
 
@@ -113,6 +115,8 @@ for epoch_index in range(nb_epochs):
     for i, data in enumerate(train_loader):
         # Every data instance is an input + label pair
         x_tilde, x_gt = data
+        x_tilde = x_tilde.to(device)
+        x_gt = x_gt.to(device)
 
         # Zero your gradients for every batch!
         optimizer.zero_grad()
