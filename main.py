@@ -60,7 +60,7 @@ imagesc(x_ram.cpu().numpy()[:, :, 0], "RAM reconstruction - bande 0")
 dataset = MyDataset(x_tilde_dir, x_gt_dir)
 
 batch_size = 1
-lr = 0.1
+lr = 0.0001
 
 n_train = int(0.8 * len(dataset))
 n_test  = len(dataset) - n_train
