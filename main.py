@@ -43,7 +43,7 @@ print(f"intensité gt : {np.sum(xgt1)}")
 print(f"intensité tilde : {np.sum(xtilde1)}")
 
 #%% test modèle RAM
-
+'''
 y_test = np.load(os.path.join(y_dir, "y_subsampled3.npy"))
 y_test = np.array([y_test,y_test,y_test,y_test])
 ind_test = np.load(os.path.join(ind_dir, "ind_hadamard3.npy"))
@@ -51,7 +51,7 @@ K = y_test.shape[0]
 x_ram = inferenceRAM(y_test, ind_test[:K], device=device)
 imagesc(x_ram.cpu().numpy()[:, :, 0], "RAM reconstruction - bande 0")
 #quickplot(x_ram, title="avec modele RAM")
-
+'''
 #%% CREATION DU DATASET (forme : (x_tilde, x_gt))
 
 #on instancie le dataset depuis la classe Dataset
