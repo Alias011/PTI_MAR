@@ -147,11 +147,11 @@ if __name__ == '__main__':
     K = 1024
     name_destination_dir = "data_test"
     
-   # preprocessing(name_spectral_data_file, name_meta_data_file, bin_number, K, name_destination_dir)
+    preprocessing(name_spectral_data_file, name_meta_data_file, bin_number, K, name_destination_dir)
     
     multi_preprofic = "test_multi.csv"
     dir = os.path.dirname(os.path.abspath(__file__))
     raw_multi_preprofic = os.path.join(dir, "data", "multi_prepro", multi_preprofic)
     print(raw_multi_preprofic)
     
-    multi_preprocessing(raw_multi_preprofic, bin_number, K, name_destination_dir)
+    #multi_preprocessing(raw_multi_preprofic, bin_number, K, name_destination_dir)

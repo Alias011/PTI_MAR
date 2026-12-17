@@ -16,13 +16,16 @@ class DCNet3D(nn.Module):
         self.dec3 = self.doubleConv3d(512+256,256,256)      #512 = sortie du bottleneck, 256 = canaux de enc3
         self.dec2 = self.doubleConv3d(256+128, 128, 128)    #256 = sortie de dec3, 128 = canaux de en enc2
         self.dec1 = self.doubleConv3d(128+64,64,64)         #128 = sortie de dec2, 64 = canaux de en enc1
-        self.out = nn.Conv3d(128+64,64, kernel_size=k_size, padding=1) #TODO : VERIFIER SI CETTE COUCHE A LES BONS PARAMETRES !!!
+        self.out = nn.Conv3d(64,1, kernel_size=k_size, padding=1) #TODO : VERIFIER SI CETTE COUCHE A LES BONS PARAMETRES !!!
         self.pool = nn.MaxPool3d(2)
         
     def doubleConv3d(self, cin, cmid, cout):
         padding=1
         stride=1 #avec padding et stride de 1, on garde les dimensions entre chaque couche 3x3 (pour Nx, Ny et L). C'est le pooling qui divise ces dimensions par 2.
-        return nn.Sequential(nn.Conv3d(cin, cmid, self.k_size, padding=padding, stride=stride), nn.Conv3d(cmid, cout, self.k_size,padding=padding, stride=stride))
+        return nn.Sequential(
+            nn.Conv3d(cin, cmid, self.k_size, padding=padding, stride=stride),
+            nn.Conv3d(cmid, cout, self.k_size,padding=padding, stride=stride) # ajouter ReLU dans double convolution ? nn.ReLU(inplace=True),
+            )
     
     #fonction pour s'assurer que les dimensions des données qu'on concatène sont cohérentes lors des skipconnections
     def up(self, x_dec, x_enc):

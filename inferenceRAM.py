@@ -37,13 +37,33 @@ def inferenceRAM(y: np.ndarray, ind_hadamard, device, N=64):
 
             # Extraction des mesures d'une longueur d'onde
             y_l = y[:, l].view(1, 1, M)
-
+            
             # Reconstruction
             x_l = model_ram(y_l / norm, meas_deepinv)
-
+            
+            print(y_l / norm)
             reconstructions.append(x_l[0, 0].to(device))
+            print("norm:", norm.item() if torch.is_tensor(norm) else norm)
+            print("y_l min/max/nan:", y_l.min().item(), y_l.max().item(), torch.isnan(y_l).any().item())
+            scaled_y = y_l / norm
+            print("scaled_y min/max/nan:", scaled_y.min().item(), scaled_y.max().item(), torch.isnan(scaled_y).any().item())
+
 
     # Empilement des reconstructions spectrales
+    x_test = torch.randn(1, 1, N, N, device=device)
+    print("adjointness diff:", meas_deepinv.adjointness_test(x_test))
+
+    def hook_fn(module, inp, out):
+        if torch.is_tensor(out) and torch.isnan(out).any():
+            print("NaN apparu dans :", module.__class__.__name__)
+
+    hooks = [m.register_forward_hook(hook_fn) for m in model_ram.modules()]
+    with torch.no_grad():
+        x_l = model_ram(scaled_y, meas_deepinv)
+    for h in hooks:
+        h.remove()
+
+
     x_ram = torch.stack(reconstructions, dim=-1)
 
 
