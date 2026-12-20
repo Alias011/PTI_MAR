@@ -28,15 +28,13 @@ class DCNet3D(nn.Module):
             )
     
     #fonction pour s'assurer que les dimensions des données qu'on concatène sont cohérentes lors des skipconnections
+    #en pratique, on upsample les sorties des couches à partir du bootleneck (xb, d3 et d2)
     def up(self, x_dec, x_enc):
         #ATTENTION interpolate  appelée ainsi suppose que la première dimension est une dimension de batch
         #x_enc.shape[2:] = les dimensions du cube à la profondeur de correspondante de l'encodeur (1, 2 ou 3)
         return interpolate(x_dec, size=x_enc.shape[2:], mode="nearest")
     
-    def forward(self, x):   # x : (B, 1, 10, 64, 64)
-    
-        #première couche : rétroprojection (pseudoinverse)
-        
+    def forward(self, x):        
     
         #encodeur : on garde les variables intermédiaires pour skip plus tard
         x1 = self.enc1(x)                       # (64, 64, 64, 512)
@@ -55,4 +53,4 @@ class DCNet3D(nn.Module):
         d2 = self.dec2(torch.cat([d3, x2], dim=0))
         d1 = self.dec1(torch.cat([d2, x1], dim=0))
         '''
-        return self.out(d1)                     # (B, 1, 10, 64, 64)
+        return self.out(d1)                  

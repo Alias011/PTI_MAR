@@ -36,8 +36,8 @@ y_dir = os.path.join(data_dir, "data_test", "y_subsampled")
 ind_dir = os.path.join(data_dir, "data_test", "ind_hadamard")
 
 #%% test bruit
-xgt1 = np.load(os.path.join(x_gt_dir, "x_gt_binned3.npy"))
-xtilde1 = np.load(os.path.join(x_tilde_dir, "x_tilde3.npy"))
+xgt1 = np.load(os.path.join(x_gt_dir, "x_gt_binned2.npy"))
+xtilde1 = np.load(os.path.join(x_tilde_dir, "x_tilde2.npy"))
 sigma_gt = estimate_hyperspectral_noise(xgt1)
 sigma_tilde = estimate_hyperspectral_noise(xtilde1)
 print(f"std estimes : gt : {sigma_gt}, tilde : {sigma_tilde}")
@@ -104,7 +104,7 @@ print(f"loss function : {loss_fun}")
 print("________________________________________________")
 #%% tentative entrainement : squelette du code issu du tuto pytorch
 
-nb_epochs = 10
+nb_epochs = 1
 for epoch_index in range(nb_epochs):
     running_loss = 0.
     last_loss = 0.
@@ -142,6 +142,7 @@ for epoch_index in range(nb_epochs):
 
 
 #%%
+'''
 dataset = HyperspectralDataset(gt_dir, retroproj_meas_dir)
 
 # Vérification de compatibilité DeepInverse
@@ -174,3 +175,4 @@ print("Measurement tensor :", y.shape)
 plt.imshow(x[0].cpu().numpy(), cmap="gray")
 plt.axis("off")
 plt.show()
+'''
