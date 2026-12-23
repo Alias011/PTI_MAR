@@ -7,13 +7,12 @@ from spyrit.misc.load_data import download_girder
 # %% SETTINGS
 # change this if you want to download the files in a different folder
 project_dir = os.path.dirname(os.path.abspath(__file__))
-destination = os.path.join(project_dir, "data", "goodCubes_dataset")
+destination = os.path.join(project_dir, "data", "goodCubes_downloaded")
 print("Copying folder in:", destination)
 
 # %%
 # download data from the Pilot warehouse
 url_pilot = "https://pilot-warehouse.creatis.insa-lyon.fr/api/v1"
-data_subfolder = Path("data")
 data_files = [
 
     "61e19b42cdb6910b899d0150",  # SeimensStar spectraldata.npz
@@ -167,7 +166,7 @@ data_files = [
 
 ]
 try:
-    download_girder(url_pilot, data_files, data_subfolder)
+    download_girder(url_pilot, data_files, destination)
 except Exception as e:
     print("Unable to download data from the Pilot warehouse")
     print(e)

@@ -22,7 +22,7 @@ from spyrit.misc.disp import imagesc
 from datetime import datetime
 
 device = dinv.utils.get_device()
-#device = torch.device("cpu")
+device = torch.device("cpu")
 print(device)
 rng = torch.Generator(device=device).manual_seed(0)
 
@@ -40,14 +40,18 @@ torch.backends.cudnn.enabled = True
 
 #%% dossiers de données 
 
+
+
 project_dir = os.path.dirname(os.path.abspath(__file__))
 data_dir = os.path.join(project_dir, "data")
+dataset_dir = os.path.join(data_dir, "goodCubes_dataset")
+
 models_dir = os.path.join(project_dir, "models")
 
-x_gt_dir = os.path.join(data_dir, "data_test", "x_gt_binned")
-x_tilde_dir = os.path.join(data_dir, "data_test", "x_tilde")
-y_dir = os.path.join(data_dir, "data_test", "y_subsampled")
-ind_dir = os.path.join(data_dir, "data_test", "ind_hadamard")
+x_gt_dir = os.path.join(dataset_dir, "x_gt_binned")
+x_tilde_dir = os.path.join(dataset_dir, "x_tilde")
+y_dir = os.path.join(dataset_dir, "y_subsampled")
+ind_dir = os.path.join(dataset_dir, "ind_hadamard")
 
 #%% test bruit
 xgt1 = np.load(os.path.join(x_gt_dir, "x_gt_binned2.npy"))
