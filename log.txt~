@@ -1,0 +1,142 @@
+# IPython log file
+
+import os
+os.chdir("Bureau/Home_INSA/TdSI/PTI_MAR")
+get_ipython().run_line_magic('runcell', '-i 1 /home/rchallemet/Bureau/Home_INSA/TdSI/PTI_MAR/main.py')
+get_ipython().run_line_magic('runcell', "-n 'dossiers de données' /home/rchallemet/Bureau/Home_INSA/TdSI/PTI_MAR/main.py")
+get_ipython().run_line_magic('runcell', "-n 'test bruit' /home/rchallemet/Bureau/Home_INSA/TdSI/PTI_MAR/main.py")
+get_ipython().run_line_magic('runcell', "-n 'test modèle RAM' /home/rchallemet/Bureau/Home_INSA/TdSI/PTI_MAR/main.py")
+#[Out]# '\ny_test = np.load(os.path.join(y_dir, "y_subsampled3.npy"))\ny_test = np.array([y_test,y_test,y_test,y_test])\nind_test = np.load(os.path.join(ind_dir, "ind_hadamard3.npy"))\nK = y_test.shape[0]\nx_ram = inferenceRAM(y_test, ind_test[:K], device=device)\nimagesc(x_ram.cpu().numpy()[:, :, 0], "RAM reconstruction - bande 0")\n#quickplot(x_ram, title="avec modele RAM")\n'
+get_ipython().run_line_magic('runcell', "-n 'CREATION DU DATASET (forme : (x_tilde, x_gt))' /home/rchallemet/Bureau/Home_INSA/TdSI/PTI_MAR/main.py")
+get_ipython().run_line_magic('runcell', "-n 'affichages de vérification' /home/rchallemet/Bureau/Home_INSA/TdSI/PTI_MAR/main.py")
+get_ipython().run_line_magic('runcell', '-n modele /home/rchallemet/Bureau/Home_INSA/TdSI/PTI_MAR/main.py')
+get_ipython().run_line_magic('runcell', "-n 'tentative entrainement : squelette du code issu du tuto pytorch' /home/rchallemet/Bureau/Home_INSA/TdSI/PTI_MAR/main.py")
+get_ipython().run_line_magic('logstart', '-o erreur_cuda.txt')
+get_ipython().run_line_magic('runcell', "-n 'per-epoch activity (cf. tuto pytorch)' /home/rchallemet/Bureau/Home_INSA/TdSI/PTI_MAR/main.py")
+get_ipython().run_line_magic('logstop', '')
+get_ipython().run_line_magic('tb', '')
+get_ipython().run_line_magic('runcell', '-i 0 /home/rchallemet/Bureau/Home_INSA/TdSI/PTI_MAR/saveError.py')
+get_ipython().run_line_magic('runcell', '-i 0 /home/rchallemet/Bureau/Home_INSA/TdSI/PTI_MAR/saveError.py')
+get_ipython().run_line_magic('runcell', '-i 1 /home/rchallemet/Bureau/Home_INSA/TdSI/PTI_MAR/main.py')
+get_ipython().run_line_magic('runcell', "-n 'dossiers de données' /home/rchallemet/Bureau/Home_INSA/TdSI/PTI_MAR/main.py")
+get_ipython().run_line_magic('runcell', "-n 'test bruit' /home/rchallemet/Bureau/Home_INSA/TdSI/PTI_MAR/main.py")
+get_ipython().run_line_magic('runcell', "-n 'test modèle RAM' /home/rchallemet/Bureau/Home_INSA/TdSI/PTI_MAR/main.py")
+#[Out]# '\ny_test = np.load(os.path.join(y_dir, "y_subsampled3.npy"))\ny_test = np.array([y_test,y_test,y_test,y_test])\nind_test = np.load(os.path.join(ind_dir, "ind_hadamard3.npy"))\nK = y_test.shape[0]\nx_ram = inferenceRAM(y_test, ind_test[:K], device=device)\nimagesc(x_ram.cpu().numpy()[:, :, 0], "RAM reconstruction - bande 0")\n#quickplot(x_ram, title="avec modele RAM")\n'
+get_ipython().run_line_magic('runcell', "-n 'CREATION DU DATASET (forme : (x_tilde, x_gt))' /home/rchallemet/Bureau/Home_INSA/TdSI/PTI_MAR/main.py")
+get_ipython().run_line_magic('runcell', "-n 'affichages de vérification' /home/rchallemet/Bureau/Home_INSA/TdSI/PTI_MAR/main.py")
+get_ipython().run_line_magic('runcell', '-n modele /home/rchallemet/Bureau/Home_INSA/TdSI/PTI_MAR/main.py')
+get_ipython().run_line_magic('runcell', "-n 'tentative entrainement : squelette du code issu du tuto pytorch' /home/rchallemet/Bureau/Home_INSA/TdSI/PTI_MAR/main.py")
+get_ipython().run_line_magic('runcell', "-n 'per-epoch activity (cf. tuto pytorch)' /home/rchallemet/Bureau/Home_INSA/TdSI/PTI_MAR/main.py")
+get_ipython().run_line_magic('runcell', '-i 1 /home/rchallemet/Bureau/Home_INSA/TdSI/PTI_MAR/main.py')
+torch.backends.cudnn.verbose = True
+
+with torch.no_grad():
+    test = model.enc1[0](vinputs)
+
+print(test.shape)
+conv = model.enc1[0]
+
+print("=== Entrée ===")
+print("Shape :", vinputs.shape)
+print("Device :", vinputs.device)
+print("Dtype :", vinputs.dtype)
+print("Contiguë :", vinputs.is_contiguous())
+print("Stride :", vinputs.stride())
+
+print("\n=== Couche ===")
+print("Poids :", conv.weight.shape)
+print("Device :", conv.weight.device)
+print("Dtype :", conv.weight.dtype)
+print("Kernel :", conv.kernel_size)
+print("Padding :", conv.padding)
+print("Stride :", conv.stride)
+print("Dilation :", conv.dilation)
+print("Groups :", conv.groups)
+
+print("\n=== Test avec une entrée aléatoire ===")
+x_test = torch.randn_like(vinputs)
+
+with torch.no_grad():
+    out = conv(x_test)
+
+print(out.shape)conv = model.enc1[0]
+
+print("=== Entrée ===")
+print("Shape :", vinputs.shape)
+print("Device :", vinputs.device)
+print("Dtype :", vinputs.dtype)
+print("Contiguë :", vinputs.is_contiguous())
+print("Stride :", vinputs.stride())
+
+print("\n=== Couche ===")
+print("Poids :", conv.weight.shape)
+print("Device :", conv.weight.device)
+print("Dtype :", conv.weight.dtype)
+print("Kernel :", conv.kernel_size)
+print("Padding :", conv.padding)
+print("Stride :", conv.stride)
+print("Dilation :", conv.dilation)
+print("Groups :", conv.groups)
+
+print("\n=== Test avec une entrée aléatoire ===")
+x_test = torch.randn_like(vinputs)
+
+with torch.no_grad():
+    out = conv(x_test)
+
+print(out.shape)
+conv = model.enc1[0]
+
+print("=== Entrée ===")
+print("Shape :", vinputs.shape)
+print("Device :", vinputs.device)
+print("Dtype :", vinputs.dtype)
+print("Contiguë :", vinputs.is_contiguous())
+print("Stride :", vinputs.stride())
+
+print("\n=== Couche ===")
+print("Poids :", conv.weight.shape)
+print("Device :", conv.weight.device)
+print("Dtype :", conv.weight.dtype)
+print("Kernel :", conv.kernel_size)
+print("Padding :", conv.padding)
+print("Stride :", conv.stride)
+print("Dilation :", conv.dilation)
+print("Groups :", conv.groups)
+
+print("\n=== Test avec une entrée aléatoire ===")
+x_test = torch.randn_like(vinputs)
+
+with torch.no_grad():
+    out = conv(x_test)
+
+print(out.shape)
+get_ipython().run_line_magic('runcell', '-i 0 /home/rchallemet/Bureau/Home_INSA/TdSI/PTI_MAR/saveError.py')
+get_ipython().run_line_magic('runcell', '-i 0 /home/rchallemet/Bureau/Home_INSA/TdSI/PTI_MAR/saveError.py')
+conv = model.enc1[0]
+
+print("=== Entrée ===")
+print("Shape :", vinputs.shape)
+print("Device :", vinputs.device)
+print("Dtype :", vinputs.dtype)
+print("Contiguë :", vinputs.is_contiguous())
+print("Stride :", vinputs.stride())
+
+print("\n=== Couche ===")
+print("Poids :", conv.weight.shape)
+print("Device :", conv.weight.device)
+print("Dtype :", conv.weight.dtype)
+print("Kernel :", conv.kernel_size)
+print("Padding :", conv.padding)
+print("Stride :", conv.stride)
+print("Dilation :", conv.dilation)
+print("Groups :", conv.groups)
+
+print("\n=== Test avec une entrée aléatoire ===")
+x_test = torch.randn_like(vinputs)
+
+with torch.no_grad():
+    out = conv(x_test)
+
+print(out.shape)
+get_ipython().run_line_magic('logstop', '')

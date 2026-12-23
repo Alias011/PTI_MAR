@@ -1,0 +1,9 @@
+Traceback (most recent call last):
+  File "/home/rchallemet/miniconda3/envs/tdsi_pti/lib/python3.11/site-packages/spyder_kernels/customize/code_runner.py", line 640, in _exec_code
+    exec_encapsulate_locals(
+  File "/home/rchallemet/miniconda3/envs/tdsi_pti/lib/python3.11/site-packages/spyder_kernels/customize/utils.py", line 209, in exec_encapsulate_locals
+    exec_fun(compile(code_ast, filename, "exec"), globals, None)
+  File "/home/rchallemet/Bureau/Home_INSA/TdSI/PTI_MAR/debugage.py", line 8, in <module>
+    model = DCNet3D().cuda()
+            ^^^^^^^^^
+TypeError: 'module' object is not callable

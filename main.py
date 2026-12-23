@@ -13,22 +13,36 @@ from pathlib import Path
 from HyperspectralDataset import HyperspectralDataset, MyDataset
 from torchvision.transforms import ToTensor
 from torch.utils.data import Dataset, DataLoader, random_split
+from torch.utils.tensorboard import SummaryWriter
 from DCNet3D import DCNet3D
 from quickplot import quickplot
 from noiseEstimators import estimate_hyperspectral_noise
 from inferenceRAM import inferenceRAM
 from spyrit.misc.disp import imagesc
+from datetime import datetime
 
 device = dinv.utils.get_device()
-#device = "cpu"
+#device = torch.device("cpu")
 print(device)
 rng = torch.Generator(device=device).manual_seed(0)
+
+print("PyTorch :", torch.__version__)
+print("CUDA disponible :", torch.cuda.is_available())
+print("CUDA utilisée :", torch.version.cuda)
+print("GPU :", torch.cuda.get_device_name(0))
+
+#après diagnostic, le crash lorsqu'on utilise le GPU (qui n'arrive pas lorsqu'on force le cpu) est dû à un optimiseur des calculs de convolution de PyTorch (CuDNN)
+#donc on tente de désactiver cudnn
+#torch.backends.cudnn.enabled = False
+#en fait il faut l'activer sinon out of memory car sous opti
+torch.backends.cudnn.enabled = True
 
 
 #%% dossiers de données 
 
 project_dir = os.path.dirname(os.path.abspath(__file__))
 data_dir = os.path.join(project_dir, "data")
+models_dir = os.path.join(project_dir, "models")
 
 x_gt_dir = os.path.join(data_dir, "data_test", "x_gt_binned")
 x_tilde_dir = os.path.join(data_dir, "data_test", "x_tilde")
@@ -64,14 +78,14 @@ lr = 0.0001
 
 n_train = int(0.8 * len(dataset))
 n_test  = len(dataset) - n_train
-train_set, test_set = random_split( #TODO : lire la doc de random_split
+train_set, validation_set = random_split( #TODO : lire la doc de random_split
     dataset, [n_train, n_test],
     generator=torch.Generator().manual_seed(0) # même séparation à chaque lancement
 )
 
 #création des DataLoader qui sont des itérables des données du dataset (on peut utiliser next(iter))
 train_loader = DataLoader(train_set, batch_size=batch_size, shuffle=True)
-test_loader  = DataLoader(test_set,  batch_size=batch_size, shuffle=False) #train loader rajoute tout seul une dimension de batch
+validation_loader  = DataLoader(validation_set,  batch_size=batch_size, shuffle=False) #train loader rajoute tout seul une dimension de batch
 
 
 #%% affichages de vérification
@@ -102,10 +116,12 @@ print(f"batch size : {batch_size}")
 print(f"learning rate : {lr}")
 print(f"loss function : {loss_fun}")
 print("________________________________________________")
+
 #%% tentative entrainement : squelette du code issu du tuto pytorch
 
-nb_epochs = 1
-for epoch_index in range(nb_epochs):
+
+def train_one_epoch(epoch_index, tb_writer):
+
     running_loss = 0.
     last_loss = 0.
 
@@ -120,6 +136,12 @@ for epoch_index in range(nb_epochs):
 
         # Zero your gradients for every batch!
         optimizer.zero_grad()
+
+        ### debug cuda
+        print("Entrée :", x_tilde.device, x_tilde.shape)
+        print("Modèle :", next(model.parameters()).device)
+        print("CuDNN disponible :", torch.backends.cudnn.is_available())
+        print("CuDNN activé :", torch.backends.cudnn.enabled)
 
         # Make predictions for this batch
         outputs = model(x_tilde)
@@ -136,11 +158,76 @@ for epoch_index in range(nb_epochs):
         if i % 1 == 0:
             last_loss = running_loss / 1 # loss per batch
             print(f'  batch {i + 1} loss: {last_loss}')
-            #tb_x = epoch_index * len(train_loader) + i + 1
-            #tb_writer.add_scalar('Loss/train', last_loss, tb_x)
+            tb_x = epoch_index * len(train_loader) + i + 1
+            tb_writer.add_scalar('Loss/train', last_loss, tb_x)
             running_loss = 0.
+    return last_loss
+#%% per-epoch activity (cf. tuto pytorch)
+########################
+#On utilise tensorboard (package à installer sur l'env)
+#qui va ouvrir une fenêtre séparée et afficher ce qu'on lui dit d'afficher
+#syntaxe : instancier un objet writer = SummaryWriter(<dossier où sera enregistré le rapport>)
+#exemple d'écriture : writer.add_scalar("loss, train", loss, epoch)
+#fermeture : writer.close()
+#ouvrir la fenetre séparée : dans un terminal, tensorboard --logdir=runs
+########################
 
+timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+writer = SummaryWriter('runs/trainingAttempt')
+epoch_number = 0
 
+nb_epochs = 10
+
+best_vloss = 1_000_000.
+
+for epoch in range(nb_epochs):
+    print(f'EPOCH {epoch_number + 1}:')
+
+    # Make sure gradient tracking is on, and do a pass over the data
+    model.train(True)
+    avg_loss = train_one_epoch(epoch_number, writer)
+
+    
+    running_vloss = 0.0
+    # Set the model to evaluation mode, disabling dropout and using population
+    # statistics for batch normalization.
+    model.eval()
+
+    # Disable gradient computation and reduce memory consumption.
+    with torch.no_grad():
+        for i, vdata in enumerate(validation_loader):
+            vinputs, vlabels = vdata
+            voutputs = model(vinputs)
+            vloss = loss_fun(voutputs, vlabels)
+            running_vloss += vloss
+
+    avg_vloss = running_vloss / (i + 1)
+    print(f'LOSS train {avg_loss} valid {avg_vloss}')
+
+    # Log the running loss averaged per batch
+    # for both training and validation
+    writer.add_scalars('Training vs. Validation Loss',
+                    { 'Training' : avg_loss, 'Validation' : avg_vloss },
+                    epoch_number + 1)
+    writer.flush()
+
+    # Track best performance, and save the model's state
+    if avg_vloss < best_vloss:
+        best_vloss = avg_vloss
+        model_path = os.path.join(models_dir,f'model_{timestamp}_{epoch_number}')
+        torch.save(model.state_dict(), model_path)
+
+    epoch_number += 1
+last_model_path = model_path
+#%% charger le modèle et faire une inférence
+saved_model = DCNet3D()
+saved_model.load_state_dict(torch.load(last_model_path))
+saved_model.eval() #cette ligne est nécessaire avant de faire une inférence
+
+x_hat_test = saved_model.forward(x_tilde_test)
+#%% afficher la sortie
+x_hat_test_squeeze = x_hat_test.squeeze((0,1))
+quickplot(x_hat_test_squeeze.detach().numpy()) #TODO : comprendre pourquoi ya besoin de faire detach
 #%%
 '''
 dataset = HyperspectralDataset(gt_dir, retroproj_meas_dir)
