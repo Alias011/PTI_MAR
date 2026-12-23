@@ -17,7 +17,7 @@ def get_AcquisitionParameters(meta_data_file : str) -> AcquisitionParameters :
     return acquisition_parameters
 
 def get_unsplit_measures_and_indices(spectral_data_file : str, acquisition_parameters : AcquisitionParameters) -> tuple [np.ndarray, np.ndarray] :
-    """Permet de récupérer les mesures spectral, la matrice H
+    """
 
     Args:
         spectral_data_file (str): lien vers le fichier des données spectral
