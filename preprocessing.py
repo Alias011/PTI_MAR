@@ -9,7 +9,7 @@ from Loaders import get_AcquisitionParameters, get_unsplit_measures_and_indices,
 from pathlib import Path
 import csv
 
-def preprocessing(name_spectral_data_file : str, name_meta_data_file : str, bin_number : int, K : int, name_destination_dir : str) -> None:
+def preprocessing(name_spectral_data_file : str, name_meta_data_file : str, bin_number : int, K : int, name_destination_dir : str, name_raw_data_dir : str) -> None:
     """Fonction de prép-processing permet de sauvegarder dans un repertoire de destination 
     contenant trois repertoires avec le x le y et le h contenant leur valeur en .npy
 
@@ -19,11 +19,13 @@ def preprocessing(name_spectral_data_file : str, name_meta_data_file : str, bin_
         name_meta_data_file (str): nom du fichier des méta données
         bin_number (int): entier représentant la compression sur les longueurs d'ondes
         K (int): entier représantant le nombre du subsampled
-        name_destination_dir (str): nom du fichier de destination
+        name_destination_dir (str): nom du fichier de destination (sous-dossier de data)
+        name_raw_data_dir (str) : nom du fichier où sont stockées les données brutes (sous-dossier de data)
     """
 
     project_dir = os.path.dirname(os.path.abspath(__file__))
-    raw_data_dir = os.path.join(project_dir, "data", "tests_downloaded")
+    #REPERTOIRE A CHANGER SELON LA OU SONT LES DONNEES A TRAITER
+    raw_data_dir = os.path.join(project_dir, "data", name_raw_data_dir)
     destination_dir = os.path.join(project_dir, "data", name_destination_dir)
 
     spectral_data_file = os.path.join(raw_data_dir, name_spectral_data_file)
@@ -115,7 +117,7 @@ def preprocessing(name_spectral_data_file : str, name_meta_data_file : str, bin_
 
 
 
-def multi_preprocessing(multi_preprofic : str, bin_number : int, K : int, name_destination_dir : str) -> None:
+def multi_preprocessing(multi_preprofic : str, bin_number : int, K : int, name_destination_dir : str, name_raw_data_dir : str) -> None:
     
     with open(multi_preprofic, mode="r", encoding="utf-8", newline="") as fic:
         read = csv.reader(fic, delimiter=",")
@@ -129,9 +131,12 @@ def multi_preprocessing(multi_preprofic : str, bin_number : int, K : int, name_d
             name_meta_data_file = row[1].strip() if len(row) > 1 else ""
             if name_spectral_data_file != "" and name_meta_data_file != "" :
                 print(name_spectral_data_file , name_meta_data_file)
-                # appel de preprocessing
-                preprocessing(name_spectral_data_file, name_meta_data_file, bin_number, K, name_destination_dir)
-
+                # appel de preprocessing : si ça échoue, on ignore et on écrit dans la console le fichier en cause
+                try:
+                    preprocessing(name_spectral_data_file, name_meta_data_file, bin_number, K, name_destination_dir, name_raw_data_dir)
+                except Exception as e:
+                    print(f"Erreur lors du preprocessing de {name_spectral_data_file} : {e}")
+                    continue
         next(read, None)
 
 
@@ -145,9 +150,9 @@ if __name__ == '__main__':
     name_meta_data_file = "SeimensStar_whiteLamp_linear_color_filter_metadata.json"
     bin_number = 4
     K = 1024
-    name_destination_dir = "data_test"
+    name_destination_dir = "goodCubes_preprocessed"
     
-    preprocessing(name_spectral_data_file, name_meta_data_file, bin_number, K, name_destination_dir)
+    #preprocessing(name_spectral_data_file, name_meta_data_file, bin_number, K, name_destination_dir)
     
     multi_preprofic = "test_multi.csv"
     dir = os.path.dirname(os.path.abspath(__file__))
