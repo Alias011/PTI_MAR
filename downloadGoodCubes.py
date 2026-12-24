@@ -60,9 +60,9 @@ data_files = [
     "64540ea685f48d3da07178ef", # nn recon
 
 # setup_v1.3.12023-03-07_Arduino_hologram
-    "640741290386da2747650c33", # full_hologram_2d_angle_ill128x128_ti_10ms_zoom_x1_spectraldata.npz
-    "640741280386da2747650c30", # metadata
-    "640741270386da2747650c2d", # had recon
+    #"640741290386da2747650c33", # full_hologram_2d_angle_ill128x128_ti_10ms_zoom_x1_spectraldata.npz
+    #"640741280386da2747650c30", # metadata
+    #"640741270386da2747650c2d", # had recon
 
     "640722cc0386da2747650c13", # full_hologram64x64_ti_10ms_zoom_x1_spectraldata.npz
     "640722cc0386da2747650c10", # metadata
@@ -103,9 +103,9 @@ data_files = [
     "6662e1ad7c2d35c7ba3b2fab", # nn recon
 
 # setup_v1.3.1 2026-08-27_freeform_publication
-    "6a900548f5d51d66558ecb91", # obj_cat_source_white_LED_hadam2d_32768_im_128x128_ti_2.5ms_zoom_x1_spectraldata.npz
-    "6a900542f5d51d66558ecb8d", # metadata
-    "6a900542f5d51d66558ecb89", # had recon
+    #"6a900548f5d51d66558ecb91", # obj_cat_source_white_LED_hadam2d_32768_im_128x128_ti_2.5ms_zoom_x1_spectraldata.npz
+    #"6a900542f5d51d66558ecb8d", # metadata
+    #"6a900542f5d51d66558ecb89", # had recon
 
 # setup_v1.3 2022-03-11_Cat Cat_LinearColoredFilter
     "622b5eaa43258e76eab2174f", # Cat_LinearColoredFilter_spectraldata.npz
@@ -160,9 +160,9 @@ data_files = [
     "6451752f85f48d3da0717113", # nn recon
 
 # setup_v1.3 2022-09-29_test_different_image_size NO SPECTRA PLOT :(
-    "6335ba75ebe9129ae993e51b", # Star_Sector_test_+4_rounds_image_size_128x128_zoom_x6_spectraldata.npz
-    "6335ba72ebe9129ae993e518", # metadata
-    "6335ba72ebe9129ae993e515", # had recon
+    #"6335ba75ebe9129ae993e51b", # Star_Sector_test_+4_rounds_image_size_128x128_zoom_x6_spectraldata.npz
+    #"6335ba72ebe9129ae993e518", # metadata
+    #"6335ba72ebe9129ae993e515", # had recon
 
 ]
 try:

@@ -22,7 +22,7 @@ from spyrit.misc.disp import imagesc
 from datetime import datetime
 
 device = dinv.utils.get_device()
-device = torch.device("cpu")
+#device = torch.device("cpu")
 print(device)
 rng = torch.Generator(device=device).manual_seed(0)
 
@@ -44,7 +44,7 @@ torch.backends.cudnn.enabled = True
 
 project_dir = os.path.dirname(os.path.abspath(__file__))
 data_dir = os.path.join(project_dir, "data")
-dataset_dir = os.path.join(data_dir, "goodCubes_dataset")
+dataset_dir = os.path.join(data_dir, "goodCubes_dataset") # CHOIX DU DATASET ICI!
 
 models_dir = os.path.join(project_dir, "models")
 
@@ -80,17 +80,19 @@ dataset = MyDataset(x_tilde_dir, x_gt_dir)
 batch_size = 1
 lr = 0.0001
 
+#80-10-10
 n_train = int(0.8 * len(dataset))
-n_test  = len(dataset) - n_train
-train_set, validation_set = random_split( #TODO : lire la doc de random_split
-    dataset, [n_train, n_test],
+n_valid = np.ceil(0.1 * len(dataset))
+n_test  = len(dataset) - (n_train+n_valid)
+train_set, validation_set, test_set = random_split( #TODO : lire la doc de random_split
+    dataset, [n_train, n_valid, n_test],
     generator=torch.Generator().manual_seed(0) # même séparation à chaque lancement
 )
 
 #création des DataLoader qui sont des itérables des données du dataset (on peut utiliser next(iter))
 train_loader = DataLoader(train_set, batch_size=batch_size, shuffle=True)
 validation_loader  = DataLoader(validation_set,  batch_size=batch_size, shuffle=False) #train loader rajoute tout seul une dimension de batch
-
+test_loader = DataLoader(test_set, batch_size=batch_size, shuffle=False)
 
 #%% affichages de vérification
 
@@ -106,6 +108,7 @@ print(f"dimensions x_tilde : {x_tilde_test.shape}")
 print(f"dimensions x_gt : {x_gt_test.shape}")
 print("")
 print(f"Taille train_set : {n_train}")
+print(f"Taille valid_set : {n_valid}")
 print(f"Taille test_set : {n_test}")
 print("________________________________________________")
 
@@ -114,6 +117,7 @@ print("________________________________________________")
 model = DCNet3D().to(device)
 loss_fun = torch.nn.MSELoss()
 optimizer = torch.optim.Adam(model.parameters(), lr=lr)
+variable_float_precision = False
 
 print("__________ hyperparamètres choisis  ____________")
 print(f"batch size : {batch_size}")
@@ -127,12 +131,12 @@ print("________________________________________________")
 def train_one_epoch(epoch_index, tb_writer):
 
     running_loss = 0.
-    last_loss = 0.
 
     # Here, we use enumerate(training_loader) instead of
     # iter(training_loader) so that we can track the batch
     # index and do some intra-epoch reporting
-    for i, data in enumerate(train_loader):
+    
+    for i, data in enumerate(train_loader): #boucle des batches
         # Every data instance is an input + label pair
         x_tilde, x_gt = data
         x_tilde = x_tilde.to(device)
@@ -146,26 +150,38 @@ def train_one_epoch(epoch_index, tb_writer):
         print("Modèle :", next(model.parameters()).device)
         print("CuDNN disponible :", torch.backends.cudnn.is_available())
         print("CuDNN activé :", torch.backends.cudnn.enabled)
+        
+        if variable_float_precision:
+            print("batch :", x_tilde.shape[0], x_tilde.dtype)
+            libre, total = torch.cuda.mem_get_info()
+            print(f"libre : {libre/1e9:.1f} / {total/1e9:.1f} Go")
+            print(f"alloué par PyTorch : {torch.cuda.memory_allocated()/1e9:.1f} Go")
+            with torch.autocast("cuda", dtype=torch.float16):
+                outputs = model(x_tilde)
+                loss = loss_fun(outputs, x_gt)
+            # en dehors du bloc with
+            scaler.scale(loss).backward()
+            scaler.step(optimizer)
+            scaler.update()
+        elif not variable_float_precision:
+            # Make predictions for this batch
+            outputs = model(x_tilde)
+            # Compute the loss and its gradients
+            loss = loss_fun(outputs, x_gt)
+            loss.backward()
+            # Adjust learning weights
+            optimizer.step()
 
-        # Make predictions for this batch
-        outputs = model(x_tilde)
-
-        # Compute the loss and its gradients
-        loss = loss_fun(outputs, x_gt)
-        loss.backward()
-
-        # Adjust learning weights
-        optimizer.step()
-
-        # Gather data and report
-        running_loss += loss.item()
-        if i % 1 == 0:
-            last_loss = running_loss / 1 # loss per batch
-            print(f'  batch {i + 1} loss: {last_loss}')
-            tb_x = epoch_index * len(train_loader) + i + 1
-            tb_writer.add_scalar('Loss/train', last_loss, tb_x)
-            running_loss = 0.
-    return last_loss
+        # Gather data and report after each batch (in the batch loop)
+        batch_loss = loss.item()
+        running_loss += batch_loss #loss de l'epoch += loss du batch 
+        print(f'  batch {i + 1} loss: {batch_loss}')
+        tb_x = epoch_index * len(train_loader) + i + 1
+        tb_writer.add_scalar('Loss/train', batch_loss, tb_x)
+    
+    
+    avg_batches_loss = running_loss / len(train_loader) #moyenne des loss de chaque batch
+    return avg_batches_loss 
 #%% per-epoch activity (cf. tuto pytorch)
 ########################
 #On utilise tensorboard (package à installer sur l'env)
@@ -184,6 +200,10 @@ nb_epochs = 10
 
 best_vloss = 1_000_000.
 
+if variable_float_precision:
+    scaler = torch.amp.GradScaler("cuda")
+    
+
 for epoch in range(nb_epochs):
     print(f'EPOCH {epoch_number + 1}:')
 
@@ -191,19 +211,30 @@ for epoch in range(nb_epochs):
     model.train(True)
     avg_loss = train_one_epoch(epoch_number, writer)
 
-    
+    #le petit v signifie validation 
     running_vloss = 0.0
     # Set the model to evaluation mode, disabling dropout and using population
     # statistics for batch normalization.
     model.eval()
 
     # Disable gradient computation and reduce memory consumption.
+    #(on se fiche des gradients quand on fait une inférence, que ce soit pour validation ou test)
     with torch.no_grad():
-        for i, vdata in enumerate(validation_loader):
-            vinputs, vlabels = vdata
-            voutputs = model(vinputs)
-            vloss = loss_fun(voutputs, vlabels)
-            running_vloss += vloss
+
+        for i, (vinputs, vlabels) in enumerate(validation_loader):
+            
+            #charger l'entrée et le gt
+            vinputs = vinputs.to(device)
+            vlabels = vlabels.to(device)
+            
+            #puis on calcule la sortie et la loss
+            if variable_float_precision:
+                with torch.autocast("cuda", dtype=torch.float16):
+                    voutputs = model(vinputs)
+                    running_vloss += loss_fun(voutputs, vlabels).item()
+            elif not variable_float_precision:
+                voutputs = model(vinputs)
+                running_vloss += loss_fun(voutputs, vlabels).item()
 
     avg_vloss = running_vloss / (i + 1)
     print(f'LOSS train {avg_loss} valid {avg_vloss}')
@@ -223,47 +254,21 @@ for epoch in range(nb_epochs):
 
     epoch_number += 1
 last_model_path = model_path
-#%% charger le modèle et faire une inférence
+
+#%% charger le modèle et le tester sur les échantillons test
 saved_model = DCNet3D()
 saved_model.load_state_dict(torch.load(last_model_path))
 saved_model.eval() #cette ligne est nécessaire avant de faire une inférence
 
-x_hat_test = saved_model.forward(x_tilde_test)
-#%% afficher la sortie
-x_hat_test_squeeze = x_hat_test.squeeze((0,1))
-quickplot(x_hat_test_squeeze.detach().numpy()) #TODO : comprendre pourquoi ya besoin de faire detach
-#%%
-'''
-dataset = HyperspectralDataset(gt_dir, retroproj_meas_dir)
-
-# Vérification de compatibilité DeepInverse
-dinv.datasets.check_dataset(dataset)
-#%% création du DataLoader et petits affichages de test
-device = dinv.utils.get_freer_gpu() if torch.cuda.is_available() else "cpu"
-
-dataloader = DataLoader(
-    dataset,
-    batch_size=1,
-    shuffle=True
-)
-
-# Chargement d'un échantillon
-sample = next(iter(dataloader))
-
-x = sample["x"].to(device)
-y = sample["y"].to(device)
-
-print("Ground truth :", x.shape)
-print("Measurement  :", y.shape)
-
-
-print("GT original :", np.load(os.path.join(gt_dir, "cube0.npy")).shape)
-print("Measurement :", np.load(os.path.join(retroproj_meas_dir, "y_1024_0.npy")).shape)
-
-print("GT tensor :", x.shape)
-print("Measurement tensor :", y.shape)
-
-plt.imshow(x[0].cpu().numpy(), cmap="gray")
-plt.axis("off")
-plt.show()
-'''
+for i, data_test in enumerate(test_loader):
+    x_tilde, x_gt = data_test
+    x_hat = saved_model.forward(x_tilde)
+    x_hat_squeeze = x_hat.squeeze((0,1))
+    x_gt_squeeze = x_gt.squeeze((0,1))
+    x_tilde_squeeze = x_tilde.squeeze((0,1))
+    
+    quickplot(x_gt_squeeze, title=f"$test {i+1}: x* $")
+    quickplot(x_tilde_squeeze, title=f"$test {i+1}: \tilde x$")
+    quickplot(x_hat_squeeze.detach().numpy(), title=f"$test {i+1}: \widehat x$") #TODO : comprendre pourquoi ya besoin de faire detach
+    print(f"loss {i+1}: {loss_fun(x_gt_squeeze,x_hat_squeeze)}")
+    print(f"MSE retroproj {i+1}: {loss_fun(x_tilde_squeeze,x_hat_squeeze)}\n")
